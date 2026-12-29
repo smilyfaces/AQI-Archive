@@ -89,17 +89,24 @@ const metadataColumnsMissing=isMissingOptionalCityAnalysisColumn;
 export async function getCities(): Promise<{ cities: City[]; error: string | null; localFallback: boolean }> {
   const db = publicDb();
   if (!db) return { cities: localCities(), error: null, localFallback: true };
-  const [metadataCityResult,readingResult]=await Promise.all([
-    db.from("cities").select("id,slug,name,state,lat,lon,timezone,data_source_note,region,climate_type,population,size_band").eq("is_active", true).order("name"),
-    db.from("latest_readings").select("*").limit(200),
-  ]);
-  const cityResult=metadataColumnsMissing(metadataCityResult.error)?await db.from("cities").select("id,slug,name,state,lat,lon,timezone,data_source_note").eq("is_active",true).order("name"):metadataCityResult;
-  const {data:cities,error:cityError}=cityResult,{data:readings,error:readingError}=readingResult;
-  if (cityError?.code==="PGRST205" || readingError?.code==="PGRST205") return { cities: localCities(), error: null, localFallback: true };
-  if (cityError || readingError || !cities) return { cities: [], error: cityError?.message ?? readingError?.message ?? "Could not load city readings.", localFallback: false };
-  const latestBySlug = new Map((readings ?? []).map(row => [row.slug as string, row as Reading]));
-  return { cities: cities.map(city => {
-    const latest = latestBySlug.get(city.slug) ?? null;
+  // Limit the embedded relation per city so Postgres can use readings_city_recorded_idx.
+  const fields = "id,slug,name,state,lat,lon,timezone,data_source_note";
+  const loadCities = (includeMetadata: boolean) => {
+    const metadata = includeMetadata ? ",region,climate_type,population,size_band" : "";
+    return db.from("cities")
+      .select(`${fields}${metadata},readings(*)`)
+      .eq("is_active", true)
+      .order("name")
+      .order("recorded_at", { referencedTable: "readings", ascending: false })
+      .limit(1, { referencedTable: "readings" })
+      .returns<(CityMetadataRow & { readings: Reading[] })[]>();
+  };
+  const result = await loadCities(true);
+  const { data: cities, error } = metadataColumnsMissing(result.error) ? await loadCities(false) : result;
+  if (error?.code === "PGRST205") return { cities: localCities(), error: null, localFallback: true };
+  if (error || !cities) return { cities: [], error: error?.message ?? "Could not load city readings.", localFallback: false };
+  return { cities: cities.map(({ readings, ...city }) => {
+    const latest = readings[0] ?? null;
     return { ...city, latest, stale: latest ? Date.now() - new Date(latest.recorded_at).getTime() > READING_FRESHNESS_MS : false } as City;
   }), error: null, localFallback: false };
 }
