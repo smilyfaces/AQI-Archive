@@ -1,8 +1,7 @@
 "use client";
 
-import { ChangeInsightsRange } from "@/components/InsightsRange";
 import { formatNumber as fmt, formatPValue } from "@/lib/format-number";
-import { useContext, useId, useState } from "react";
+import { useId, useState } from "react";
 import { analysisPeriods as periodOptions, type AnalysisPeriod } from "@/lib/analysis-periods";
 import { format } from "date-fns";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Scatter, ScatterChart, XAxis, YAxis } from "recharts";
@@ -24,7 +23,8 @@ const formatChartDate = (value: unknown) => {
   return Number.isFinite(timestamp) ? format(new Date(timestamp), "MMM d") : "";
 };
 
-export function CityInsights({ source, timezone, initialReport, title = "Statistics and archive insights" }: {
+export function CityInsights({ changeRange, source, timezone, initialReport, title = "Statistics and archive insights" }: {
+  changeRange?: (period: AnalysisPeriod) => void;
   source: InsightsSource;
   timezone: string;
   initialReport?: InsightsReport;
@@ -35,7 +35,6 @@ export function CityInsights({ source, timezone, initialReport, title = "Statist
   const sectionPrefix = useId();
   const [localPeriod, setLocalPeriod] = useState<AnalysisPeriod>("all");
   const period = archivePeriod ?? localPeriod;
-  const changeRange = useContext(ChangeInsightsRange);
 
   function changePeriod(next: AnalysisPeriod) {
     if (next === period) return;
@@ -248,7 +247,7 @@ function analysisUrl(selection: URLSearchParams, settings: Record<string, string
 
 function AnalysisStatus({ error, retry }: { error?: string; retry: () => void }) {
   return error ? <div role="alert" className="error-panel">{error} <button type="button" onClick={retry}>Retry</button></div>
-    : <p className="plain-caption" role="status">Loading statistics?</p>;
+    : <p className="plain-caption loading-caption" role="status">Loading statistics…</p>;
 }
 
 function AnalysisChart({ selection, settings, children }: {

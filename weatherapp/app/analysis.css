@@ -1,4 +1,33 @@
 body:has(.all-insights-page .insights-loading) .site-footer { display: none; }
+.insights-loading > div {
+  background: transparent;
+}
+.insights-loading > div::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: max(3%, var(--loaded) * 100%);
+  border-radius: inherit;
+  --shimmer-base: var(--accent-soft);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .insights-loading > div::before { transition: width 220ms ease-out; }
+}
+.insights-loading-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.25rem 0 0;
+  padding-top: .85rem;
+  border-top: 1px solid black;
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+}
+.insights-loading-status small {
+  color: var(--ink-muted);
+  font-size: .875rem;
+}
 .insights-content {
   --analysis-anchor-offset: calc(var(--header-offset) + .75rem);
   margin-block-start: 1.5rem;

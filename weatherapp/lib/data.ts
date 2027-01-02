@@ -111,7 +111,12 @@ export async function getCities(): Promise<{ cities: City[]; error: string | nul
   }), error: null, localFallback: false };
 }
 
-export async function getAllReadings(duration = Infinity, asOf = Date.now()): Promise<{ readings: Reading[]; cities:AnalysisCity[]; error: string | null; localFallback: boolean; asOf:number }> {
+export async function getAllReadings(
+  duration = Infinity,
+  asOf = Date.now(),
+  onProgress?: (completed: number, total: number) => void,
+  signal?: AbortSignal,
+): Promise<{ readings: Reading[]; cities:AnalysisCity[]; error: string | null; localFallback: boolean; asOf:number }> {
   const since = asOf - duration;
   const db = publicDb();
   const manualCityContexts:AnalysisCity[] = [
@@ -144,17 +149,21 @@ export async function getAllReadings(duration = Infinity, asOf = Date.now()): Pr
     if (error || !data?.length) return { readings, cities, error: error?.message ?? null, localFallback: false, asOf };
     start = Date.parse(data[0].recorded_at);
   }
-  const windows = Math.max(1, Math.ceil((asOf - start) / day));
+  // Give the shortest range intermediate milestones using the same four workers.
+  const windowMs = onProgress && duration === day ? day / 4 : day;
+  const windows = Math.max(1, Math.ceil((asOf - start) / windowMs));
+  let completed = 0;
   const batches: Reading[][] = [];
   let next = 0;
   async function loadDays(client: NonNullable<typeof db>) {
     while (next < windows) {
       const index = next++;
-      const lower = start + index * day;
-      const upper = Math.min(lower + day, asOf);
+      const lower = start + index * windowMs;
+      const upper = Math.min(lower + windowMs, asOf);
       const rows: Reading[] = [];
       batches[index] = rows;
       for (let offset = 0; ; offset += pageSize) {
+        signal?.throwIfAborted();
         const query = client.from("readings").select(columns)
           .lte("recorded_at", new Date(upper).toISOString());
         // Only the first window includes its lower boundary.
@@ -168,6 +177,7 @@ export async function getAllReadings(duration = Infinity, asOf = Date.now()): Pr
         rows.push(...page);
         if (page.length < pageSize) break;
       }
+      onProgress?.(++completed, windows);
     }
   }
   const results = await Promise.all(Array.from({ length: Math.min(4, windows) }, () => loadDays(db)));

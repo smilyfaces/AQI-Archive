@@ -69,7 +69,9 @@ it("pages within each day and includes shared timestamps only once", async () =>
   };
   vi.mocked(createClient).mockReturnValue({ from } as unknown as ReturnType<typeof createClient>);
   for (const duration of [2 * day, Infinity]) {
-    const result = await getAllReadings(duration, 2 * day);
+    const progress = vi.fn();
+    const result = await getAllReadings(duration, 2 * day, progress);
+    expect(progress.mock.calls).toEqual([[1, 2], [2, 2]]);
     expect(result.readings).toEqual(rows);
   }
 });

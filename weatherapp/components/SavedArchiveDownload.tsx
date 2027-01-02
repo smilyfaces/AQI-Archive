@@ -36,7 +36,7 @@ export function SavedArchiveDownload({ slugs }: { slugs: string[] }) {
   }
 
   return <div className="saved-archive-download">
-    <button type="button" className="button secondary" onClick={download} disabled={busy || !slugs.length}>
+    <button type="button" className="button secondary" onClick={download} aria-busy={busy} disabled={busy || !slugs.length}>
       <Download size={16} aria-hidden="true" />
       {busy ? "Preparing archive…" : "Download saved archives (CSV)"}
     </button>

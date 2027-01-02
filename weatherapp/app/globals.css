@@ -248,7 +248,23 @@ h1 { max-width: 750px; margin-bottom: 10px; font-size: clamp(2.2rem, 4.4vw, 3.2r
 .missing-track { display: block; height: 6px; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-2); }
 .missing-track i { display: block; height: 100%; border-radius: inherit; background: var(--accent-mark); }
 .skeleton-hero { min-height: 270px; }
-.skeleton { background: linear-gradient(90deg,var(--surface-2),color-mix(in srgb,var(--surface-2) 45%,var(--surface)),var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+.skeleton,
+.insights-loading > div::before,
+.loading-caption::after,
+.button.secondary[aria-busy="true"] {
+  --shimmer-base: var(--surface-2);
+  background: linear-gradient(90deg, var(--shimmer-base), color-mix(in srgb, var(--shimmer-base) 45%, var(--surface)), var(--shimmer-base));
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+.loading-caption::after {
+  content: "";
+  display: block;
+  width: min(16rem, 100%);
+  height: .65rem;
+  margin-top: .5rem;
+  border-radius: var(--r-pill);
+}
 .skeleton-ring { width: 180px; height: 180px; border-radius: var(--r-round); }
 .skeleton-copy { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 16px; }
 .skeleton-line { width: 70%; height: 16px; border-radius: var(--r-pill); }.skeleton-line.short { width: 35%; }.skeleton-line.large { width: 80%; height: 32px; }
