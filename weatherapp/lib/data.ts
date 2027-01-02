@@ -133,16 +133,48 @@ export async function getAllReadings(duration = Infinity, asOf = Date.now()): Pr
   if(cityError?.code==="PGRST205")return {readings:manualReadings(),cities:manualCityContexts,error:null,localFallback:true,asOf};
   if(cityError)return {readings:[],cities:[],error:cityError.message,localFallback:false,asOf};
   const cities:AnalysisCity[]=((cityRows??[]) as CityMetadataRow[]).map((city)=>({id:city.id,slug:city.slug,name:city.name,state:city.state,timezone:city.timezone,lat:city.lat,lon:city.lon,region:city.region??null,climateType:city.climate_type??null,sizeBand:city.size_band??null,population:city.population??null}));
-  for (let offset = 0; ; offset += pageSize) {
-    let query = db.from("readings").select("*").lte("recorded_at", new Date(asOf).toISOString());
-    if (Number.isFinite(since)) query = query.gte("recorded_at", new Date(since).toISOString());
-    const { data, error } = await query.order("recorded_at").order("id").range(offset, offset + pageSize - 1);
+  // Exclude the raw provider payloads. Keep offsets local to a single indexed day.
+  const columns = ["id", "city_id", ...Object.keys(emptyReading("", "automated"))].join(",");
+  const day = 86_400_000;
+  let start = since;
+  if (!Number.isFinite(start)) {
+    const { data, error } = await db.from("readings").select("recorded_at")
+      .lte("recorded_at", new Date(asOf).toISOString()).order("recorded_at").limit(1);
     if (error?.code === "PGRST205") return { readings: manualReadings(), cities:manualCityContexts, error: null, localFallback: true, asOf };
-    if (error) return { readings: [], cities:[], error: error.message, localFallback: false, asOf };
-    const batch = (data ?? []) as Reading[];
-    readings.push(...batch);
-    if (batch.length < pageSize) break;
+    if (error || !data?.length) return { readings, cities, error: error?.message ?? null, localFallback: false, asOf };
+    start = Date.parse(data[0].recorded_at);
   }
+  const windows = Math.max(1, Math.ceil((asOf - start) / day));
+  const batches: Reading[][] = [];
+  let next = 0;
+  async function loadDays(client: NonNullable<typeof db>) {
+    while (next < windows) {
+      const index = next++;
+      const lower = start + index * day;
+      const upper = Math.min(lower + day, asOf);
+      const rows: Reading[] = [];
+      batches[index] = rows;
+      for (let offset = 0; ; offset += pageSize) {
+        const query = client.from("readings").select(columns)
+          .lte("recorded_at", new Date(upper).toISOString());
+        // Only the first window includes its lower boundary.
+        const { data, error } = await query.filter("recorded_at", index ? "gt" : "gte", new Date(lower).toISOString())
+          .order("recorded_at").order("id").range(offset, offset + pageSize - 1);
+        if (error) {
+          next = windows;
+          return error;
+        }
+        const page = (data ?? []) as unknown as Reading[];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
+    }
+  }
+  const results = await Promise.all(Array.from({ length: Math.min(4, windows) }, () => loadDays(db)));
+  const error = results.find(Boolean);
+  if (error?.code === "PGRST205") return { readings: manualReadings(), cities:manualCityContexts, error: null, localFallback: true, asOf };
+  if (error) return { readings: [], cities:[], error: error.message, localFallback: false, asOf };
+  for (const batch of batches) readings.push(...batch);
   return { readings, cities, error: null, localFallback: false, asOf };
 }
 
