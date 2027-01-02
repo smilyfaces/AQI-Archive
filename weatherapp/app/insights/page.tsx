@@ -11,19 +11,24 @@ import { analysisPeriods, defaultInsightsPeriod } from "@/lib/analysis-periods";
 export const revalidate = 300;
 
 export default async function InsightsPage({ searchParams }: { searchParams: Promise<{ period?: string | string[] }> }) {
-  const { period: requestedPeriod } = await searchParams;
-  const period = analysisPeriods.find(item => item.key === requestedPeriod)
-    ?? analysisPeriods.find(item => item.key === defaultInsightsPeriod)!;
   return <main id="main-content" className="page-main"><div className="page-container all-insights-page">
     <Link className="button secondary back-link" href="/">← <span>All cities</span></Link>
     <div className="all-insights-heading"><p className="page-kicker">Cross-city analysis</p><h1>Air quality across cities</h1><p>Compare AQI and pollutant concentrations with weather conditions across cities for the selected time range. Use the metric relationship, scatter, and group comparison controls to explore combinations.</p></div>
-    <Suspense fallback={<p className="plain-caption" role="status">Loading archive analysis?</p>}>
-      <InsightsContent period={period}/>
+    <Suspense fallback={
+      <div className="chart-panel" role="status" aria-label="Loading city rankings and insights">
+        <div className="skeleton skeleton-line large" />
+        <div className="skeleton skeleton-chart" />
+      </div>
+    }>
+      <InsightsContent searchParams={searchParams} />
     </Suspense>
   </div></main>;
 }
 
-async function InsightsContent({ period }: { period: typeof analysisPeriods[number] }) {
+async function InsightsContent({ searchParams }: { searchParams: Promise<{ period?: string | string[] }> }) {
+  const { period: requestedPeriod } = await searchParams;
+  const period = analysisPeriods.find(item => item.key === requestedPeriod)
+    ?? analysisPeriods.find(item => item.key === defaultInsightsPeriod)!;
   const { readings, cities, error, localFallback, asOf } = await getAllReadings(period.duration);
   if (error) return <div className="error-panel" role="alert"><div><strong>Archive data could not load.</strong><span>{error}</span></div><Link className="button secondary" href={`/insights?period=${period.key}`}>Try again</Link></div>;
   const source = { asOf, archivePeriod: period.key };

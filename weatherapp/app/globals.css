@@ -4,7 +4,10 @@
 * { box-sizing: border-box; }
 html { min-width: 320px; scroll-behavior: smooth; }
 body {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   overflow-x: clip;
   background-color: var(--bg);
@@ -256,7 +259,17 @@ h1 { max-width: 750px; margin-bottom: 10px; font-size: clamp(2.2rem, 4.4vw, 3.2r
 .footer-inner { display: flex; align-items: center; gap: 24px; width: min(100% - 48px,1200px); min-height: 106px; margin: 0 auto; padding: 18px 0; }
 .footer-brand { display: flex; flex: 0 0 auto; align-items: center; gap: 9px; font: 600 1.05rem var(--font-display); }
 .footer-inner p { max-width: 720px; margin: 0; color: var(--ink-muted); font-size: .82rem; }
-.footer-credits { margin-left: auto; color: var(--ink-muted); font-size: .82rem; white-space: nowrap; }
+.footer-credits { margin-left: auto; font-size: .82rem; white-space: nowrap; }
+.footer-credits,
+.all-insights-page .stats-table th a {
+  display: inline-block;
+  padding: .4rem .85rem;
+  background: color-mix(in srgb, var(--ink) 9%, var(--surface));
+}
+.footer-credits:hover,
+.all-insights-page .stats-table th a:hover {
+  background: color-mix(in srgb, var(--ink) 15%, var(--surface));
+}
 
 @media (max-width: 900px) {
   .header-inner { gap: 14px; padding-inline: 18px; }
