@@ -1,8 +1,8 @@
 "use client";
 
+import { ChangeInsightsRange } from "@/components/InsightsRange";
 import { formatNumber as fmt, formatPValue } from "@/lib/format-number";
-import { useId, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useContext, useId, useState } from "react";
 import { analysisPeriods as periodOptions, type AnalysisPeriod } from "@/lib/analysis-periods";
 import { format } from "date-fns";
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Scatter, ScatterChart, XAxis, YAxis } from "recharts";
@@ -35,18 +35,12 @@ export function CityInsights({ source, timezone, initialReport, title = "Statist
   const sectionPrefix = useId();
   const [localPeriod, setLocalPeriod] = useState<AnalysisPeriod>("all");
   const period = archivePeriod ?? localPeriod;
-  const router = useRouter();
-  const [loadingPeriod, startPeriodChange] = useTransition();
+  const changeRange = useContext(ChangeInsightsRange);
 
   function changePeriod(next: AnalysisPeriod) {
-    if (!archivePeriod) {
-      setLocalPeriod(next);
-      return;
-    }
     if (next === period) return;
-    const url = new URL(window.location.href);
-    url.searchParams.set("period", next);
-    startPeriodChange(() => router.replace(url.pathname + url.search + url.hash, { scroll: false }));
+    if (archivePeriod) changeRange?.(next);
+    else setLocalPeriod(next);
   }
   const [sampleSize,setSampleSize]=useState<"all"|`${number}`>("all");
   const [sampleSeed,setSampleSeed]=useState(0);
@@ -128,9 +122,8 @@ export function CityInsights({ source, timezone, initialReport, title = "Statist
   }
 
   return <div className="insights-content">
-    <div className="insights-toolbar"><div><h2>{title}</h2><p>{report && <>{showSampleControl&&sampleSize!=="all"?`Random sample of ${count} from ${periodCount} records`:`${count} records`} in {selectedPeriod.label.toLowerCase()} · {includeManual?"automated and manual readings":"automated readings only"} · dates shown in {timezone}</>}</p>{report && <p className="analysis-scope">{scope === "city" ? "City" : scope === "global" ? "All cities" : "Saved cities"} · n = {count.toLocaleString()}</p>}</div><div className="insights-toolbar-controls"><label className="analysis-mobile-period sample-size-control"><span>Time range</span><select value={period} disabled={loadingPeriod} onChange={event=>changePeriod(event.target.value as AnalysisPeriod)}>{periodOptions.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}</select></label><div className="segmented-control" role="group" aria-label="Statistics time range">{periodOptions.map(option=><button key={option.key} className={period===option.key?"selected":""} aria-pressed={period===option.key} disabled={loadingPeriod} onClick={()=>changePeriod(option.key)}>{option.label}</button>)}</div><label className="sample-size-control"><span>Dataset</span><select value={includeManual?"all":"automated"} onChange={event=>setIncludeManual(event.target.value==="all")}><option value="automated">Automated</option><option value="all">Include manual</option></select></label>{showSampleControl&&<label className="sample-size-control"><span>Sample size</span><select value={sampleSize} onChange={event=>{const value=event.target.value as typeof sampleSize;setSampleSize(value);setSampleSeed(Math.floor(Math.random()*4294967296));}}><option value="all">All readings</option>{sampleSizes.map(size=><option key={size} value={String(size)}>{size.toLocaleString()} readings</option>)}</select></label>}</div></div>
+    <div className="insights-toolbar"><div><h2>{title}</h2><p>{report && <>{showSampleControl&&sampleSize!=="all"?`Random sample of ${count} from ${periodCount} records`:`${count} records`} in {selectedPeriod.label.toLowerCase()} · {includeManual?"automated and manual readings":"automated readings only"} · dates shown in {timezone}</>}</p>{report && <p className="analysis-scope">{scope === "city" ? "City" : scope === "global" ? "All cities" : "Saved cities"} · n = {count.toLocaleString()}</p>}</div><div className="insights-toolbar-controls"><label className="analysis-mobile-period sample-size-control"><span>Time range</span><select value={period} onChange={event=>changePeriod(event.target.value as AnalysisPeriod)}>{periodOptions.map(option=><option key={option.key} value={option.key}>{option.label}</option>)}</select></label><div className="segmented-control" role="group" aria-label="Statistics time range">{periodOptions.map(option=><button key={option.key} className={period===option.key?"selected":""} aria-pressed={period===option.key} onClick={()=>changePeriod(option.key)}>{option.label}</button>)}</div><label className="sample-size-control"><span>Dataset</span><select value={includeManual?"all":"automated"} onChange={event=>setIncludeManual(event.target.value==="all")}><option value="automated">Automated</option><option value="all">Include manual</option></select></label>{showSampleControl&&<label className="sample-size-control"><span>Sample size</span><select value={sampleSize} onChange={event=>{const value=event.target.value as typeof sampleSize;setSampleSize(value);setSampleSeed(Math.floor(Math.random()*4294967296));}}><option value="all">All readings</option>{sampleSizes.map(size=><option key={size} value={String(size)}>{size.toLocaleString()} readings</option>)}</select></label>}</div></div>
 
-    {loadingPeriod && <p className="plain-caption" role="status">Loading readings for the selected range...</p>}
     {!report && <AnalysisStatus error={reportRequest.error} retry={reportRequest.retry}/>}
     <div hidden={!report}>
     {displayedReport && <div className="analysis-layout"><AnalysisNavigation prefix={sectionPrefix} hasModels={!!model} /><div className="analysis-body">

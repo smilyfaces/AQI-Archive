@@ -1,3 +1,5 @@
+import { InsightsLoading } from "@/components/InsightsLoading";
+import { InsightsRange } from "@/components/InsightsRange";
 import { Suspense } from "react";
 import { formatNumber } from "@/lib/format-number";
 import Link from "next/link";
@@ -14,14 +16,11 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   return <main id="main-content" className="page-main"><div className="page-container all-insights-page">
     <Link className="button secondary back-link" href="/">← <span>All cities</span></Link>
     <div className="all-insights-heading"><p className="page-kicker">Cross-city analysis</p><h1>Air quality across cities</h1><p>Compare AQI and pollutant concentrations with weather conditions across cities for the selected time range. Use the metric relationship, scatter, and group comparison controls to explore combinations.</p></div>
-    <Suspense fallback={
-      <div className="chart-panel" role="status" aria-label="Loading city rankings and insights">
-        <div className="skeleton skeleton-line large" />
-        <div className="skeleton skeleton-chart" />
-      </div>
-    }>
-      <InsightsContent searchParams={searchParams} />
-    </Suspense>
+    <InsightsRange>
+      <Suspense fallback={<InsightsLoading />}>
+        <InsightsContent searchParams={searchParams} />
+      </Suspense>
+    </InsightsRange>
   </div></main>;
 }
 

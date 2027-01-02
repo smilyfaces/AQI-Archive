@@ -1,3 +1,4 @@
+body:has(.all-insights-page .insights-loading) .site-footer { display: none; }
 .insights-content {
   --analysis-anchor-offset: calc(var(--header-offset) + .75rem);
   margin-block-start: 1.5rem;
@@ -99,6 +100,6 @@
 .insights-content .segmented-control { flex-wrap: wrap; }
 .insights-toolbar .segmented-control { background: transparent; }
 .insights-toolbar .segmented-control button[aria-pressed="false"] { background: white; }
-.all-insights-page > .insight-section { box-shadow: none; border-radius: var(--r-sm); }
+.insights-results > .insight-section { box-shadow: none; border-radius: var(--r-sm); }
 
 .saved-card-wrap, .saved-history, .saved-history details { min-width: 0; }
